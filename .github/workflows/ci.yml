@@ -11,8 +11,14 @@ env:
 
 jobs:
   test:
-    name: Ruby 4.0
+    name: Ruby ${{ matrix.ruby }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['4.0', '4.1']
+    env:
+      MISE_RUBY_VERSION: ${{ matrix.ruby }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,6 +42,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
+          key: ruby-${{ matrix.ruby }}
           workspaces: shuttlebay
 
       - name: padded_cell
