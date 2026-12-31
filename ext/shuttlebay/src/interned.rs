@@ -3,18 +3,17 @@
 //!
 //! The table only grows, and only up to [`CAPACITY`] entries per kind: header
 //! names reach it from clients, and past the cap a name gets a fresh String,
-//! as without the table. Every interned String is kept alive by one rooted
-//! Array; the table holds no lock while it calls into Ruby, since a Ruby call
-//! can switch threads and another thread's lookup would then deadlock.
+//! as without the table. Every interned String is pinned, since the table is
+//! outside Ruby's heap: compaction would move a String it points at. It holds
+//! no lock while it calls into Ruby, since a Ruby call can switch threads and
+//! another thread's lookup would then deadlock.
 
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, OnceLock, PoisonError},
+    sync::{LazyLock, Mutex, PoisonError},
 };
 
-use magnus::{Error, RArray, RString, Ruby, value::Opaque};
-
-use crate::OrProtocolError;
+use magnus::{RString, Ruby, value::Opaque};
 
 const CAPACITY: usize = 1024;
 
@@ -42,28 +41,20 @@ impl Table {
 }
 
 static TABLE: LazyLock<Mutex<Table>> = LazyLock::new(Mutex::default);
-static ROOT: OnceLock<Opaque<RArray>> = OnceLock::new();
-
-/// Create the Array that keeps interned Strings alive. Called once, at load.
-pub fn init(ruby: &Ruby) {
-    let root = ruby.ary_new();
-    ruby.gc_register_mark_object(root);
-    crate::cache(&ROOT, root);
-}
 
 /// The env key for a param name.
-pub fn key(ruby: &Ruby, name: &[u8]) -> Result<RString, Error> {
+pub fn key(ruby: &Ruby, name: &[u8]) -> RString {
     intern(ruby, Kind::Key, name)
 }
 
 /// A shared, frozen param value.
-pub fn value(ruby: &Ruby, value: &[u8]) -> Result<RString, Error> {
+pub fn value(ruby: &Ruby, value: &[u8]) -> RString {
     intern(ruby, Kind::Value, value)
 }
 
-fn intern(ruby: &Ruby, kind: Kind, bytes: &[u8]) -> Result<RString, Error> {
+fn intern(ruby: &Ruby, kind: Kind, bytes: &[u8]) -> RString {
     if let Some(found) = lock().strings(kind).get(bytes) {
-        return Ok(ruby.get_inner(*found));
+        return ruby.get_inner(*found);
     }
 
     let binary = || ruby.enc_interned_str(bytes, ruby.ascii8bit_encoding());
@@ -77,14 +68,12 @@ fn intern(ruby: &Ruby, kind: Kind, bytes: &[u8]) -> Result<RString, Error> {
     let mut table = lock();
     let strings = table.strings(kind);
     if strings.len() >= CAPACITY || strings.contains_key(bytes) {
-        return Ok(interned);
+        return interned;
     }
     strings.insert(bytes.into(), Opaque::from(interned));
     drop(table);
-
-    let root = ROOT.get().ok_or("interned strings were not initialised").or_protocol_error(ruby)?;
-    ruby.get_inner(*root).push(interned)?;
-    Ok(interned)
+    ruby.gc_register_mark_object(interned);
+    interned
 }
 
 /// The table holds plain maps that stay consistent even if a holder

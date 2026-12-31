@@ -87,6 +87,24 @@ class CodecTest < Minitest::Test
     refute_same envs[0]['PATH_INFO'], envs[1]['PATH_INFO']
   end
 
+  # Reproduces a bug: the engine held unpinned references to NULL_INPUT and
+  # the interned env Strings, so compaction moved them and the next request
+  # crashed the process.
+  def test_kept_objects_survive_compaction
+    @mothership.send_request(params('HTTP_X_COMPACTED' => 'yes'))
+    @codec.read_request(@theirs, {})
+    @codec.reply_whole(@theirs, 200, {}, ['ok'])
+    @codec.ready(@theirs)
+
+    GC.verify_compaction_references(expand_heap: true, toward: :empty)
+
+    @mothership.send_request(params('HTTP_X_COMPACTED' => 'yes'))
+    env = @codec.read_request(@theirs, {})
+
+    assert_equal 'yes', env['HTTP_X_COMPACTED']
+    assert_same Shuttlebay::Engine::NULL_INPUT, env['rack.input']
+  end
+
   def test_bodiless_requests_share_the_null_input
     @mothership.send_request(params)
 

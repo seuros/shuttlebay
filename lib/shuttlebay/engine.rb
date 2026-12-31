@@ -1,17 +1,5 @@
 # frozen_string_literal: true
 
-begin
-  ruby_abi = RUBY_VERSION[/\A\d+\.\d+/]
-  require_relative "#{ruby_abi}/shuttlebay"
-rescue LoadError
-  begin
-    require_relative 'shuttlebay'
-  rescue LoadError => e
-    raise LoadError, "shuttlebay native engine is missing (#{e.message}). " \
-                     'Install a platform shuttlebay gem, or run `bundle exec rake compile` in a checkout.'
-  end
-end
-
 require 'tempfile'
 
 module Shuttlebay
@@ -45,4 +33,14 @@ module Shuttlebay
 
     NULL_INPUT = NullInput.new.freeze
   end
+end
+
+# Native is required, and resolves the constants above once, here.
+# Platform gems ship a binary per Ruby ABI; a source build leaves just one.
+shipped = File.join(__dir__, RUBY_VERSION[/\A\d+\.\d+/], "shuttlebay.#{RbConfig::CONFIG['DLEXT']}")
+begin
+  require File.exist?(shipped) ? shipped : File.join(__dir__, 'shuttlebay')
+rescue LoadError => e
+  raise LoadError, "shuttlebay: native engine not loaded (#{e.message}). " \
+                   'Install a platform gem, or run `bundle exec rake compile` in a checkout.'
 end

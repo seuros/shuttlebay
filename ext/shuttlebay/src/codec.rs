@@ -115,16 +115,16 @@ impl Codec {
         let env: RHash = template.funcall("dup", ())?;
         for (name, value) in &hail.params {
             let value = if shares_value(name, value) {
-                interned::value(ruby, value)?
+                interned::value(ruby, value)
             } else {
                 ruby.str_from_slice(value)
             };
-            env.aset(interned::key(ruby, name)?, value)?;
+            env.aset(interned::key(ruby, name), value)?;
         }
         let secure = hail.params.iter().any(|(name, value)| name == b"HTTPS" && value == b"on");
         let scheme: &[u8] = if secure { b"https" } else { b"http" };
-        env.aset(interned::key(ruby, b"rack.url_scheme")?, interned::value(ruby, scheme)?)?;
-        env.aset(interned::key(ruby, b"rack.input")?, input)?;
+        env.aset(interned::key(ruby, b"rack.url_scheme"), interned::value(ruby, scheme))?;
+        env.aset(interned::key(ruby, b"rack.input"), input)?;
 
         rb_self.try_with_state(ruby, |state| link::begin(&mut state.link, hail.request_id))?;
         Ok(Some(env))
