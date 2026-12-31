@@ -24,7 +24,7 @@ unwrap_used = "deny"
 expect_used = "deny"
 
 [dependencies]
-magnus = { version = "0.9", features = ["bytes"] }
+magnus = { version = "0.10", features = ["bytes"] }
 rb-sys = "0.9.130"
 mothership-docking-protocol = "0.3.0"
 serde_json = "1.0"

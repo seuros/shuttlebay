@@ -66,12 +66,13 @@ fn intern(ruby: &Ruby, kind: Kind, bytes: &[u8]) -> Result<RString, Error> {
         return Ok(ruby.get_inner(*found));
     }
 
-    let fresh = match kind {
-        Kind::Key => std::str::from_utf8(bytes)
-            .map_or_else(|_| ruby.str_from_slice(bytes), |name| ruby.str_new(name)),
-        Kind::Value => ruby.str_from_slice(bytes),
+    let binary = || ruby.enc_interned_str(bytes, ruby.ascii8bit_encoding());
+    let interned = match kind {
+        Kind::Key => {
+            std::str::from_utf8(bytes).map_or_else(|_| binary(), |name| ruby.interned_str(name))
+        }
+        Kind::Value => binary(),
     };
-    let interned = fresh.to_interned_str();
 
     let mut table = lock();
     let strings = table.strings(kind);
