@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3](https://github.com/seuros/shuttlebay/compare/v0.2.2...v0.2.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** require magnus 0.10 ([29b4532](https://github.com/seuros/shuttlebay/commit/29b453262158308dd7101e99aad3d304f40b3223))
+* report why a shipped native binary failed to load ([cb8bfb6](https://github.com/seuros/shuttlebay/commit/cb8bfb699befa025410659349ac64e0f855bfd9c))
+* survive heap compaction ([cb8bfb6](https://github.com/seuros/shuttlebay/commit/cb8bfb699befa025410659349ac64e0f855bfd9c))
+
 ## [0.2.2](https://github.com/seuros/shuttlebay/compare/v0.2.1...v0.2.2) (2026-12-31)
 
 
