@@ -31,7 +31,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
 
   spec.add_dependency 'rack', '>= 3.0'
-  spec.add_dependency 'rb_sys', '~> 0.9'
 
   spec.add_development_dependency 'async', '~> 2.46'
   spec.add_development_dependency 'capybara', '>= 3.40'
@@ -40,4 +39,15 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency 'railties', '>= 8.1'
   spec.add_development_dependency 'rake', '~> 13.0'
   spec.add_development_dependency 'rake-compiler', '~> 1.3'
+
+  # Set by gems:native: one binary per staged Ruby ABI, nothing to compile.
+  if (platform = ENV.fetch('NATIVE_GEM_PLATFORM', nil))
+    abis = Dir['lib/shuttlebay/[0-9]*/'].map { Gem::Version.new(File.basename(it)) }.sort
+    spec.platform = Gem::Platform.new(platform)
+    spec.files = spec.files.reject { it.start_with?('ext/', 'Cargo.') } + Dir['lib/shuttlebay/[0-9]*/shuttlebay.{so,bundle}']
+    spec.extensions = []
+    spec.required_ruby_version = [">= #{abis.first}", "< #{abis.last.segments[0]}.#{abis.last.segments[1] + 1}.dev"]
+  else
+    spec.add_dependency 'rb_sys', '~> 0.9'
+  end
 end

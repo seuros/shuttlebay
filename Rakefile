@@ -32,14 +32,7 @@ task test: :compile do
 end
 task default: :test
 
-namespace :platforms do
-  desc 'Build every platform gem with rb-sys-dock (Docker)'
-  task :build do
-    NATIVE_PLATFORMS.each do |platform|
-      sh 'bundle', 'exec', 'rb-sys-dock', '--platform', platform, '--ruby-versions', '4.0', '--mount-toolchains', '--build'
-    end
-  end
-end
+load 'tasks/native.rake'
 
 namespace :gems do
   release_version = ->(tag) { (tag || "v#{GEMSPEC.version}").delete_prefix('v') }
