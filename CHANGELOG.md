@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/seuros/shuttlebay/compare/v0.2.1...v0.2.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* ship Ruby 4.1 binaries in the platform gems ([4ecb42c](https://github.com/seuros/shuttlebay/commit/4ecb42cef8d7cccd6d53ac2fee6f482d6207f230))
+
 ## [0.2.1](https://github.com/seuros/shuttlebay/compare/v0.2.0...v0.2.1) (2026-11-18)
 
 
